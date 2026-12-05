@@ -1,0 +1,8 @@
+# Abaikan draf lama dan file sumber lokal agar tidak ter-push ke publik
+napas-studio-dashboard.html
+master-data.local.json
+seal-portal.mjs
+*.bak
+.DS_Store
+Thumbs.db
+

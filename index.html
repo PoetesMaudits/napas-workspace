@@ -1,0 +1,2509 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NAPAS — Ruang Produksi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d18;
+      --surface: #12121f;
+      --surface-2: #171728;
+      --surface-3: #0a0a14;
+      --ink: #f5f5fc;
+      --muted: #9a98b2;
+      --dim: #6e6c86;
+      --line: rgba(255, 255, 255, 0.11);
+      --line-strong: rgba(255, 255, 255, 0.24);
+      --blue: #292282;
+      --blue-bright: #6f66e3;
+      --lime: #39b54a;
+      --lime-bright: #72df81;
+      --warn: #f0b44c;
+      --danger: #f0647a;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14.5px/1.55 var(--font);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; touch-action: manipulation; }
+    a { color: inherit; text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--lime-bright);
+      outline-offset: 2px;
+    }
+
+    /* === STICKY NAVIGATION BAR === */
+    .topbar {
+      height: 62px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: rgba(13, 13, 24, 0.92);
+      backdrop-filter: blur(16px);
+      padding: 0 28px;
+      gap: 20px;
+    }
+    .brand-nav {
+      display: flex;
+      align-items: stretch;
+      gap: 24px;
+      min-width: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .logo svg {
+      width: 108px;
+      height: auto;
+      background: #fff;
+      padding: 5px 6px;
+      display: block;
+    }
+    nav {
+      display: flex;
+      align-items: stretch;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav button {
+      border: 0;
+      border-left: 1px solid transparent;
+      border-right: 1px solid transparent;
+      background: transparent;
+      padding: 0 16px;
+      font: 700 11.5px/1 var(--font);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: color 0.16s, background 0.16s;
+    }
+    nav button:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+    nav button.active {
+      background: rgba(41, 34, 130, 0.28);
+      border-color: var(--line);
+      color: #fff;
+      box-shadow: inset 0 -2px var(--lime);
+    }
+    .nav-badge {
+      font-size: 10.5px;
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    nav button.active .nav-badge {
+      background: rgba(57, 181, 74, 0.22);
+      color: var(--lime-bright);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      font: 700 10px/1 var(--font);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: var(--surface);
+    }
+    .sync-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--lime);
+      display: inline-block;
+    }
+    .sync-pill.dirty {
+      border-color: rgba(240, 180, 76, 0.45);
+      color: #ffd485;
+      background: rgba(240, 180, 76, 0.1);
+    }
+    .sync-pill.dirty i { background: var(--warn); }
+
+    /* === MAIN CONTAINER & RIGHT SCROLL RAIL === */
+    .main {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 0 56px 56px 36px;
+      min-height: calc(100vh - 62px);
+    }
+    .rail {
+      position: fixed;
+      right: 0;
+      top: 62px;
+      bottom: 0;
+      width: 26px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 15;
+      pointer-events: none;
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, rgba(255, 255, 255, 0.12) 40px, transparent 41px);
+    }
+    .rail > i {
+      display: block;
+      width: 3px;
+      background: var(--lime);
+      height: 0;
+      box-shadow: 0 0 12px var(--lime);
+      transition: height 0.08s;
+    }
+    .rail span {
+      position: absolute;
+      top: 12px;
+      right: 5px;
+      font: 700 10px var(--font);
+      writing-mode: vertical-rl;
+      color: var(--dim);
+    }
+
+    /* === BUTTONS & CONTROLS === */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 0;
+      font: 700 11px/1.2 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      white-space: nowrap;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.06); border-color: #b8b4e6; }
+    .btn.sm { padding: 6px 10px; font-size: 10.5px; }
+    .btn.primary { background: var(--blue); border-color: var(--blue-bright); color: #fff; }
+    .btn.primary:hover { background: #362da6; }
+    .btn.light { background: var(--lime); border-color: var(--lime); color: #061b0a; }
+    .btn.light:hover { background: #52ca63; border-color: #52ca63; }
+    .btn.danger { border-color: rgba(240, 100, 122, 0.45); color: #ff98a8; }
+    .btn.danger:hover { background: rgba(240, 100, 122, 0.14); border-color: var(--danger); }
+
+    /* === HERO STAGE === */
+    .stage {
+      position: relative;
+      min-height: 460px;
+      height: calc(72svh - 62px);
+      max-height: 620px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      isolation: isolate;
+      overflow: hidden;
+      margin: 0 -26px 28px -36px;
+      padding: 48px 36px;
+      border-bottom: 1px solid var(--line);
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(41, 34, 130, 0.24), transparent 62%),
+        radial-gradient(ellipse at 18% 85%, rgba(57, 181, 74, 0.08), transparent 45%);
+    }
+    .stage-copy { text-align: center; max-width: 720px; z-index: 3; }
+    .eyebrow {
+      font: 700 11px/1.4 var(--font);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stage h1 {
+      font-size: clamp(68px, 11vw, 146px);
+      letter-spacing: -0.05em;
+      margin: 14px 0;
+      line-height: 0.9;
+      font-weight: 800;
+    }
+    .stage h1 span { color: var(--lime); }
+    .stage-sub {
+      font-size: clamp(18px, 2.2vw, 26px);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin: 0 0 24px;
+      color: #dcdaf0;
+    }
+    .stage-meta {
+      font: 700 11px/1.6 var(--font);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-top: 22px;
+    }
+    .orbital {
+      position: absolute;
+      width: min(72vw, 820px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 50%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: -1;
+      pointer-events: none;
+    }
+    .orbital::before, .orbital::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      inset: 12%;
+      border: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .orbital::after { inset: 24%; border-style: solid; }
+    .orbit-spin {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-left-color: rgba(57, 181, 74, 0.45);
+      border-bottom-color: var(--blue);
+      animation: orbit 60s linear infinite;
+    }
+    .orbit-spin::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--lime);
+      position: absolute;
+      left: 14%;
+      top: 14%;
+      border-radius: 50%;
+      box-shadow: 0 0 20px var(--lime);
+    }
+    .float-tile {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border: 1px solid #7970d6;
+      background: rgba(41, 34, 130, 0.84);
+      box-shadow: 0 0 24px rgba(41, 34, 130, 0.4);
+      display: grid;
+      place-items: center;
+      font: 800 18px var(--font);
+      border-radius: 12px;
+      z-index: 4;
+      animation: bob 7s ease-in-out infinite;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .float-tile:hover { transform: scale(1.1); box-shadow: 0 0 32px rgba(57, 181, 74, 0.4); }
+    .float-tile small {
+      position: absolute;
+      top: calc(100% + 8px);
+      font: 700 9.5px var(--font);
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .float-tile.t1 { top: 14%; left: 10%; }
+    .float-tile.t2 { top: 16%; right: 10%; background: #144521; border-color: var(--lime); animation-delay: -2s; }
+    .float-tile.t3 { bottom: 16%; left: 9%; background: #144521; border-color: var(--lime); animation-delay: -4s; }
+    .float-tile.t4 { bottom: 14%; right: 11%; animation-delay: -1s; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes bob { 50% { translate: 0 -10px; } }
+
+    /* === PAGE HEADER & SEGMENTED CONTROLS === */
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding: 34px 0 20px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .page-head h1 {
+      font-size: clamp(28px, 3.4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 6px 0 0;
+    }
+    .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+    }
+    .seg-btn {
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      padding: 8px 13px;
+      font: 700 11px/1.2 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .seg-btn:last-child { border-right: 0; }
+    .seg-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+    .seg-btn.active {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: inset 0 -2px var(--lime);
+    }
+
+    /* === KPI STRIP === */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      margin-bottom: 28px;
+    }
+    .stat {
+      padding: 22px 24px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .stat:last-child { border-right: 0; }
+    .stat strong {
+      font-size: 38px;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+    .stat span {
+      font: 700 11px/1.4 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    /* === DISCIPLINED CARDS & GRIDS === */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 28px 0 12px;
+    }
+    .section-title h2 {
+      font: 700 11.5px/1.4 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: stretch; margin-bottom: 24px; }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transition: border-color 0.16s;
+    }
+    .card:hover { border-color: rgba(158, 152, 232, 0.36); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-code {
+      font: 700 11px/1.3 var(--font);
+      color: var(--lime-bright);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .card h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.32;
+      margin: 0 0 6px;
+    }
+    .card-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+    .card-hook {
+      font-size: 13px;
+      color: #d8d6ee;
+      margin: 0 0 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* === PROGRESS BAR === */
+    .prog-row {
+      display: flex;
+      justify-content: space-between;
+      font: 700 11.5px/1.4 var(--font);
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+    .prog-row b { color: var(--ink); }
+    .prog-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: var(--lime);
+      transition: width 0.25s ease;
+    }
+
+    /* === TAGS / BADGES === */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      font: 700 10.5px/1.2 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #c6c4de;
+      background: rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+    }
+    .tag.good { color: var(--lime-bright); border-color: rgba(57, 181, 74, 0.48); background: rgba(57, 181, 74, 0.12); }
+    .tag.active { color: #d0cbff; border-color: rgba(111, 102, 227, 0.55); background: rgba(41, 34, 130, 0.38); }
+    .tag.warn { color: #ffd485; border-color: rgba(240, 180, 76, 0.45); background: rgba(240, 180, 76, 0.12); }
+    .tag.danger { color: #ff9eae; border-color: rgba(240, 100, 122, 0.48); background: rgba(240, 100, 122, 0.12); }
+
+    /* === TOOLBAR & TABLES === */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .toolbar input[type="search"], .toolbar select,
+    form input, form select, form textarea, .inline-select {
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      padding: 9px 12px;
+      border-radius: 0;
+      font-size: 13px;
+    }
+    select { color-scheme: dark; }
+    .toolbar input[type="search"] { flex: 1; min-width: 200px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th, td {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    th {
+      font: 700 10.5px/1.3 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.025);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: rgba(41, 34, 130, 0.14); }
+    .row-title { font-weight: 600; font-size: 14px; color: var(--ink); }
+    .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .inline-select { padding: 6px 8px; font-size: 12px; border-color: var(--line); max-width: 160px; }
+    .actions-cell { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+
+    /* === COMPACT LISTS & CHECKLISTS === */
+    .compact-list { display: flex; flex-direction: column; }
+    .compact-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    .compact-item:first-child { border-top: 0; padding-top: 0; }
+    .compact-item b { font-size: 14px; font-weight: 600; display: block; }
+    .compact-item small { font-size: 11.5px; color: var(--muted); }
+
+    .check-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 9px 0;
+      border-top: 1px solid var(--line);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .check-item:first-child { border-top: 0; padding-top: 0; }
+    .check-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--lime);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    /* === DAILY RHYTHM 7-COLUMN === */
+    .rhythm-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .rhythm-col {
+      background: var(--surface);
+      padding: 16px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rhythm-day {
+      font: 800 11px var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--lime-bright);
+      margin-bottom: 4px;
+    }
+    .rhythm-slot {
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--blue-bright);
+      font-size: 12px;
+    }
+    .rhythm-slot.sat { border-left-color: var(--lime); }
+    .rhythm-slot.wa { border-left-color: var(--warn); }
+    .rhythm-slot small { display: block; font: 700 10px var(--font); color: var(--muted); margin-bottom: 2px; letter-spacing: 0.05em; }
+
+    /* === EMPTY STATE & FOOTER === */
+    .empty {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .footer {
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+      margin-top: 48px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font: 600 11.5px/1.6 var(--font);
+      color: var(--dim);
+    }
+
+    /* === DIALOG MODALS (PRODUCTION BRIEF SHEET & FORM) === */
+    dialog {
+      width: min(680px, 94vw);
+      max-height: 90vh;
+      padding: 0;
+      background: #131322;
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.78);
+    }
+    dialog#briefDialog { width: min(760px, 95vw); }
+    dialog::backdrop {
+      background: rgba(5, 5, 13, 0.84);
+      backdrop-filter: blur(6px);
+    }
+    .dialog-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #131322;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-head h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-foot {
+      position: sticky;
+      bottom: 0;
+      background: #131322;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    /* Production Brief Sheet Specifics */
+    .brief-specs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      background: var(--surface-3);
+      margin-bottom: 18px;
+    }
+    .brief-spec {
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+    }
+    .brief-spec:last-child { border-right: 0; }
+    .brief-spec small {
+      display: block;
+      font: 700 10px/1.3 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .brief-spec b { font-size: 13px; font-weight: 700; display: block; }
+
+    .brief-block {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 15px 18px;
+      margin-bottom: 14px;
+    }
+    .brief-block-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .brief-label {
+      font: 700 10.5px/1.3 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--lime-bright);
+    }
+    .brief-pre {
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #eae9f6;
+      margin: 0;
+    }
+    .brief-copybox {
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e4e3f3;
+      margin-top: 8px;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    form label {
+      display: block;
+      font: 700 10.5px/1.4 var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    form input, form select, form textarea { width: 100%; }
+    form textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+    /* === TOAST === */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 36px;
+      background: var(--blue);
+      border: 1px solid var(--blue-bright);
+      padding: 11px 18px;
+      color: #fff;
+      z-index: 80;
+      font: 700 11.5px var(--font);
+      letter-spacing: 0.04em;
+    }
+    .hidden { display: none !important; }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 1100px) {
+      .stats, .grid-4, .brief-specs { grid-template-columns: repeat(2, 1fr); }
+      .stat:nth-child(2), .brief-spec:nth-child(2) { border-right: 0; }
+      .stat:nth-child(1), .stat:nth-child(2),
+      .brief-spec:nth-child(1), .brief-spec:nth-child(2) { border-bottom: 1px solid var(--line); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .rhythm-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .topbar { height: auto; flex-direction: column; padding: 12px 16px 0; gap: 10px; }
+      .brand-nav { flex-direction: column; gap: 10px; }
+      .top-actions { padding-bottom: 10px; justify-content: flex-end; flex-wrap: wrap; }
+      nav { margin: 0 -16px; padding: 0 8px; border-top: 1px solid var(--line); }
+      nav button { padding: 12px; }
+      .main { padding: 0 16px 40px; }
+      .rail, .float-tile { display: none; }
+      .stage { margin: 0 -16px 20px; min-height: 360px; height: auto; padding: 52px 20px; }
+      .form-grid, .rhythm-grid, .brief-specs { grid-template-columns: 1fr; }
+      .brief-spec { border-right: 0; border-bottom: 1px solid var(--line); }
+      .brief-spec:last-child { border-bottom: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* === RESTRICTED ACCESS PORTAL GATE === */
+    .auth-gate {
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .auth-gate::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(41, 34, 130, 0.30), transparent 60%),
+        radial-gradient(ellipse at 20% 85%, rgba(57, 181, 74, 0.10), transparent 45%);
+    }
+    .auth-card {
+      width: min(430px, 100%);
+      background: rgba(18, 18, 31, 0.92);
+      border: 1px solid var(--line-strong);
+      backdrop-filter: blur(18px);
+      padding: 32px 30px 28px;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+      position: relative;
+      z-index: 3;
+    }
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue) 0%, var(--lime) 100%);
+    }
+    .auth-logo svg {
+      width: 118px;
+      height: auto;
+      background: #fff;
+      padding: 6px 7px;
+      display: block;
+      margin-bottom: 20px;
+    }
+    .auth-card h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 6px 0 8px;
+      line-height: 1.15;
+    }
+    .auth-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+    .pin-wrap {
+      display: flex;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-3);
+      margin-bottom: 12px;
+    }
+    .pin-wrap:focus-within { border-color: var(--lime-bright); }
+    .pin-wrap input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      outline: none;
+    }
+    .pin-toggle {
+      border: 0;
+      border-left: 1px solid var(--line);
+      background: transparent;
+      padding: 0 13px;
+      font: 700 10.5px var(--font);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .pin-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+    .auth-err {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ff98a8;
+      background: rgba(240, 100, 122, 0.12);
+      border-left: 3px solid var(--danger);
+      padding: 9px 12px;
+      margin-bottom: 14px;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .auth-card.shake { animation: shake 0.24s ease-in-out 2; }
+  </style>
+</head>
+<body>
+
+  <!-- PORTAL AKSES TERBATAS -->
+  <section class="auth-gate" id="authGate">
+    <div class="orbital" aria-hidden="true"><div class="orbit-spin"></div></div>
+    <div class="auth-card" id="authCard">
+      <div class="auth-logo" aria-label="NAPAS">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 705.5 167.5">
+          <defs><style>.cls-1{fill:#39b54a;}.cls-2{fill:#fff;}.cls-3{fill:#292282;}</style></defs>
+          <g>
+            <rect class="cls-3" width="237.7" height="167.5"/>
+            <path class="cls-2" d="M113.5,14v86.1q-1.9-5.7-4.5-11.4t-6-11.4L67.7,14H14.4v141.2h39.7v-63.3q0-5.7-.3-11.4-.3-5.7-.8-11.3,1.9,5.6,4.5,11.2,2.5,5.7,5.9,11.5l35.4,63.3h53.3V14H113.5Z"/>
+            <path class="cls-1" d="M113.5,14v86.1q-.5-5.7-.8-11.5t-.3-11.3V14H113.5Z"/>
+            <path class="cls-1" d="M220.4,43.9q-5.1-9.9-14.9-16.8t-24-10.5-32.2-3.6q-7.8,0-16.4.2-8.5.2-19.4.8v141.2h43.7V49.6h1.4q5.4,0,9.6,1.2,4.2,1.3,7,3.7,2.8,2.4,4.2,5.7,1.4,3.3,1.4,7.5,0,4.4-1.6,7.9-1.6,3.5-4.5,5.9-2.9,2.4-7,3.7-4,1.2-9.1,1.2h-1.4q1.9,5.7,4.4,11.3,2.6,5.6,6,11.5l6.3,11.3q6.4-1.3,12.2-3.3,12.5-4.2,21.3-11.4,8.8-7.1,13.5-17,4.7-9.9,4.7-22.3Q225.6,53.9,220.4,43.9Z"/>
+            <path class="cls-2" d="M175.4,155.2q-1.7,0-3.2-.9t-2.4-2.3-.8-3.3.8-3.2,2.4-2.3,3.2-.9,2.5.5,2,1.4,1.4,2,.5,2.5-.8,3.3-2.3,2.3T175.4,155.2ZM175.4,153.4q1.3,0,2.4-.6t1.6-1.7.7-2.4-.7-2.3-1.6-1.7-2.4-.7-2.4.7-1.6,1.7-.7,2.3.7,2.4,1.7,1.7T175.4,153.4ZM172.7,152.1v-6.8h3q1.1,0,1.8.6.7.5.7,1.7,0,.8-.3,1.3-.4.4-.9.7l1.4,2.5h-2l-1.3-2.3h-.5v2.3H172.7ZM174.6,148.3h1.1q.3,0,.5-.3.2-.2.2-.4,0-.3-.2-.5-.2-.2-.5-.2h-1.1V148.3Z"/>
+            <path class="cls-3" d="M369.2,133.7h-30.5l-32.4-54.6q-2-3.5-3.6-6.8t-2.8-6.7q.2,3.4.4,6.7t.2,6.8v54.6h-22.9V33.8h30.4l32.5,54.6q2,3.4,3.5,6.7,1.6,3.3,2.9,6.6-.3-3.3-.5-6.7-.2-3.3-.2-6.6v-54.6h23V133.7Z"/>
+            <path class="cls-3" d="M436.4,33.8q9.5,24.6,17,49.9t12.1,50h-25.6q-.8-4.3-1.6-8.8-.9-4.5-1.9-9h-32q-.9,4.6-1.8,9-.8,4.5-1.6,8.8h-24.9q4.6-24.7,12.1-50,7.6-25.3,17.1-49.9H436.4ZM431.9,96.2q-2.4-9.5-5.3-18.9-2.9-9.3-6.2-18.4-3.2,9.1-6.1,18.4-2.9,9.4-5.4,18.9H431.9Z"/>
+            <path class="cls-1" d="M473,33.8q6.8-.5,12.3-.7t10.4-.1q12.2,0,21.7,2.4,9.5,2.5,16.1,7.1,6.5,4.7,10,11.4,3.5,6.7,3.5,15.2,0,8.8-3.4,15.7-3.3,6.9-9.6,11.7-6.3,4.9-15.4,7.7-9,2.8-20.3,3.2h-.4v26.3h-24.9V33.8ZM497.9,86.7h2.8q4.8,0,8.7-1.2,3.8-1.2,6.5-3.3,2.7-2.2,4.1-5.3,1.5-3,1.5-7,0-3.6-1.4-6.6-1.4-3-4-5.1-2.7-2.1-6.6-3.2-3.8-1.1-8.9-1.1c-.4,0-.9,0-1.4,0q-.7,0-1.3.1V86.7Z"/>
+            <path class="cls-1" d="M604.4,33.8q9.6,24.6,17.1,49.9t12.1,50h-25.6q-.8-4.3-1.7-8.8-.8-4.5-1.8-9h-32q-1,4.6-1.8,9-.9,4.5-1.6,8.8h-24.9q4.5-24.7,12.1-50,7.5-25.3,17-49.9H604.4ZM600,96.2q-2.5-9.5-5.4-18.9-2.8-9.3-6.1-18.4-3.2,9.1-6.2,18.4-2.9,9.4-5.3,18.9H600Z"/>
+            <path class="cls-1" d="M644.6,107.3q5.6,3.6,11.6,5.6t11.9,1.9q3,0,5.3-.6,2.4-.5,4-1.6,1.6-1,2.4-2.5.7-1.6.8-3.5,0-2.8-1.9-4.9-1.8-2-4.8-3.8-2.9-1.7-6.8-3.4-3.8-1.7-7.8-3.7-3.9-1.9-7.8-4.4-3.8-2.5-6.8-5.8-3-3.4-4.8-7.9-1.8-4.5-1.8-10.5,0-6.9,2.5-12.5,2.5-5.5,7.2-9.5,4.6-3.9,11.2-6,6.5-2.1,14.7-2.1,7.9,0,14.4,1.8,6.4,1.8,12.3,5.3l-5.6,19.5q-5-2.9-10.2-4.5-5.2-1.7-10.5-1.7-2.5,0-4.6.6-2,.5-3.5,1.5-1.4,1-2.2,2.4-.8,1.4-.8,3.3,0,2.6,1.8,4.6,1.8,2,4.8,3.7,3,1.7,6.8,3.3,3.8,1.6,7.8,3.6,3.9,1.9,7.8,4.4,3.8,2.5,6.8,5.9,3,3.5,4.8,8,1.9,4.6,1.9,10.7,0,7.1-2.8,12.8-2.7,5.7-7.6,9.7-4.9,4-11.7,6.2-6.8,2.1-14.9,2.1-8.9,0-16-2.1-7.1-2-13.1-6.2L644.6,107.3Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="eyebrow">PORTAL INTERNAL · RUANG PRODUKSI</div>
+      <h1>Kode Akses</h1>
+      <p class="auth-sub">Masukkan kode akses tim untuk membuka jadwal dan lembar brief produksi.</p>
+      <div class="auth-err hidden" id="authError">Kode akses tidak valid.</div>
+      <form id="authForm" autocomplete="off">
+        <div class="pin-wrap">
+          <input id="pinInput" type="password" placeholder="Masukkan PIN akses…" required autofocus>
+          <button type="button" class="pin-toggle" id="btnTogglePin">Lihat</button>
+        </div>
+        <label class="check-item" style="border:0;padding:4px 0 16px;font-size:12.5px;color:var(--muted);">
+          <input type="checkbox" id="rememberPin">
+          <span>Ingat akses di perangkat ini</span>
+        </label>
+        <button type="submit" class="btn light" style="width:100%;padding:12px;">Buka Ruang Produksi →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PROTECTED WORKSPACE SHELL -->
+  <div id="appShell" class="hidden">
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="brand-nav">
+      <a href="#top" class="logo" aria-label="NAPAS" data-nav="Ringkasan">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 705.5 167.5">
+          <defs><style>.cls-1{fill:#39b54a;}.cls-2{fill:#fff;}.cls-3{fill:#292282;}</style></defs>
+          <g>
+            <rect class="cls-3" width="237.7" height="167.5"/>
+            <path class="cls-2" d="M113.5,14v86.1q-1.9-5.7-4.5-11.4t-6-11.4L67.7,14H14.4v141.2h39.7v-63.3q0-5.7-.3-11.4-.3-5.7-.8-11.3,1.9,5.6,4.5,11.2,2.5,5.7,5.9,11.5l35.4,63.3h53.3V14H113.5Z"/>
+            <path class="cls-1" d="M113.5,14v86.1q-.5-5.7-.8-11.5t-.3-11.3V14H113.5Z"/>
+            <path class="cls-1" d="M220.4,43.9q-5.1-9.9-14.9-16.8t-24-10.5-32.2-3.6q-7.8,0-16.4.2-8.5.2-19.4.8v141.2h43.7V49.6h1.4q5.4,0,9.6,1.2,4.2,1.3,7,3.7,2.8,2.4,4.2,5.7,1.4,3.3,1.4,7.5,0,4.4-1.6,7.9-1.6,3.5-4.5,5.9-2.9,2.4-7,3.7-4,1.2-9.1,1.2h-1.4q1.9,5.7,4.4,11.3,2.6,5.6,6,11.5l6.3,11.3q6.4-1.3,12.2-3.3,12.5-4.2,21.3-11.4,8.8-7.1,13.5-17,4.7-9.9,4.7-22.3Q225.6,53.9,220.4,43.9Z"/>
+            <path class="cls-2" d="M175.4,155.2q-1.7,0-3.2-.9t-2.4-2.3-.8-3.3.8-3.2,2.4-2.3,3.2-.9,2.5.5,2,1.4,1.4,2,.5,2.5-.8,3.3-2.3,2.3T175.4,155.2ZM175.4,153.4q1.3,0,2.4-.6t1.6-1.7.7-2.4-.7-2.3-1.6-1.7-2.4-.7-2.4.7-1.6,1.7-.7,2.3.7,2.4,1.7,1.7T175.4,153.4ZM172.7,152.1v-6.8h3q1.1,0,1.8.6.7.5.7,1.7,0,.8-.3,1.3-.4.4-.9.7l1.4,2.5h-2l-1.3-2.3h-.5v2.3H172.7ZM174.6,148.3h1.1q.3,0,.5-.3.2-.2.2-.4,0-.3-.2-.5-.2-.2-.5-.2h-1.1V148.3Z"/>
+            <path class="cls-3" d="M369.2,133.7h-30.5l-32.4-54.6q-2-3.5-3.6-6.8t-2.8-6.7q.2,3.4.4,6.7t.2,6.8v54.6h-22.9V33.8h30.4l32.5,54.6q2,3.4,3.5,6.7,1.6,3.3,2.9,6.6-.3-3.3-.5-6.7-.2-3.3-.2-6.6v-54.6h23V133.7Z"/>
+            <path class="cls-3" d="M436.4,33.8q9.5,24.6,17,49.9t12.1,50h-25.6q-.8-4.3-1.6-8.8-.9-4.5-1.9-9h-32q-.9,4.6-1.8,9-.8,4.5-1.6,8.8h-24.9q4.6-24.7,12.1-50,7.6-25.3,17.1-49.9H436.4ZM431.9,96.2q-2.4-9.5-5.3-18.9-2.9-9.3-6.2-18.4-3.2,9.1-6.1,18.4-2.9,9.4-5.4,18.9H431.9Z"/>
+            <path class="cls-1" d="M473,33.8q6.8-.5,12.3-.7t10.4-.1q12.2,0,21.7,2.4,9.5,2.5,16.1,7.1,6.5,4.7,10,11.4,3.5,6.7,3.5,15.2,0,8.8-3.4,15.7-3.3,6.9-9.6,11.7-6.3,4.9-15.4,7.7-9,2.8-20.3,3.2h-.4v26.3h-24.9V33.8ZM497.9,86.7h2.8q4.8,0,8.7-1.2,3.8-1.2,6.5-3.3,2.7-2.2,4.1-5.3,1.5-3,1.5-7,0-3.6-1.4-6.6-1.4-3-4-5.1-2.7-2.1-6.6-3.2-3.8-1.1-8.9-1.1c-.4,0-.9,0-1.4,0q-.7,0-1.3.1V86.7Z"/>
+            <path class="cls-1" d="M604.4,33.8q9.6,24.6,17.1,49.9t12.1,50h-25.6q-.8-4.3-1.7-8.8-.8-4.5-1.8-9h-32q-1,4.6-1.8,9-.9,4.5-1.6,8.8h-24.9q4.5-24.7,12.1-50,7.5-25.3,17-49.9H604.4ZM600,96.2q-2.5-9.5-5.4-18.9-2.8-9.3-6.1-18.4-3.2,9.1-6.2,18.4-2.9,9.4-5.3,18.9H600Z"/>
+            <path class="cls-1" d="M644.6,107.3q5.6,3.6,11.6,5.6t11.9,1.9q3,0,5.3-.6,2.4-.5,4-1.6,1.6-1,2.4-2.5.7-1.6.8-3.5,0-2.8-1.9-4.9-1.8-2-4.8-3.8-2.9-1.7-6.8-3.4-3.8-1.7-7.8-3.7-3.9-1.9-7.8-4.4-3.8-2.5-6.8-5.8-3-3.4-4.8-7.9-1.8-4.5-1.8-10.5,0-6.9,2.5-12.5,2.5-5.5,7.2-9.5,4.6-3.9,11.2-6,6.5-2.1,14.7-2.1,7.9,0,14.4,1.8,6.4,1.8,12.3,5.3l-5.6,19.5q-5-2.9-10.2-4.5-5.2-1.7-10.5-1.7-2.5,0-4.6.6-2,.5-3.5,1.5-1.4,1-2.2,2.4-.8,1.4-.8,3.3,0,2.6,1.8,4.6,1.8,2,4.8,3.7,3,1.7,6.8,3.3,3.8,1.6,7.8,3.6,3.9,1.9,7.8,4.4,3.8,2.5,6.8,5.9,3,3.5,4.8,8,1.9,4.6,1.9,10.7,0,7.1-2.8,12.8-2.7,5.7-7.6,9.7-4.9,4-11.7,6.2-6.8,2.1-14.9,2.1-8.9,0-16-2.1-7.1-2-13.1-6.2L644.6,107.3Z"/>
+          </g>
+        </svg>
+      </a>
+      <nav aria-label="Navigasi utama" id="nav"></nav>
+    </div>
+    <div class="top-actions">
+      <span class="sync-pill" id="syncBadge" title="Status data terhadap Master Repo"><i></i><span id="syncText">Master</span></span>
+      <button class="btn sm" id="btnExport">Ekspor JSON</button>
+      <button class="btn sm" id="btnImport">Impor JSON</button>
+      <button class="btn sm" id="btnReset" title="Sinkronkan ulang ke Master Awal">Reset Master</button>
+      <button class="btn sm" id="btnLock" title="Kunci kembali ruang produksi">Kunci</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <!-- WORKSPACE CANVAS -->
+  <main class="main" id="top">
+    <div id="view"></div>
+    <footer class="footer" id="footer"></footer>
+  </main>
+
+  <!-- SCROLL PROGRESS RAIL -->
+  <div class="rail" aria-hidden="true">
+    <i id="scrollBar"></i>
+    <span id="scrollPct">0%</span>
+  </div>
+
+  </div><!-- /#appShell -->
+
+  <!-- PRODUCTION BRIEF SHEET MODAL -->
+  <dialog id="briefDialog">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" id="briefKicker">LEMBAR BRIEF PRODUKSI</div>
+        <h2 id="briefTitle">Judul Konten</h2>
+      </div>
+      <button class="btn sm" type="button" id="btnCloseBrief">✕</button>
+    </div>
+    <div class="dialog-body" id="briefBody"></div>
+    <div class="dialog-foot">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn sm light" id="btnCopyFullBrief">Salin Seluruh Brief</button>
+        <button type="button" class="btn sm" id="btnCopyCaption">Salin Caption</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn sm primary" id="btnEditFromBrief">Edit Brief</button>
+        <button type="button" class="btn sm" id="btnDoneBrief">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- EDIT / ADD MODAL -->
+  <dialog id="editDialog">
+    <form id="editForm">
+      <div class="dialog-head">
+        <h2 id="dialogTitle">Edit Item</h2>
+        <button class="btn sm" type="button" id="btnCloseDialog">✕</button>
+      </div>
+      <div class="dialog-body" id="dialogFields"></div>
+      <div class="dialog-foot">
+        <div>
+          <button type="button" class="btn sm danger hidden" id="btnDeleteItem">Hapus Permanen</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn sm" id="btnCancelDialog">Batal</button>
+          <button type="submit" class="btn sm primary">Simpan Perubahan</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    /* [START SEALED_VAULT] */
+    const SEALED_VAULT = {"v":1,"iter":12000,"salt":"d4a335fb627bb46c1e11bd15fe8a9251","iv":"d18ba6615de5db6bf70a7f5c946aac79","tag":"b516ae692392a521cdf1b6786cdee0cb9d00f8e9c7b56be1a6cc333e31341d55","data":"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"};
+    /* [END SEALED_VAULT] */
+
+    /* === PURE-JS SHA-256 AUTHENTICATED VAULT ENGINE (HTTPS + FILE:// SAFE) === */
+    const SHA256_K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+
+    function sha256(bytes) {
+      let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+      const len = bytes.length;
+      const bitHi = Math.floor((len * 8) / 0x100000000);
+      const bitLo = (len * 8) >>> 0;
+      const padLen = ((len + 9 + 63) & ~63);
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[len] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, bitHi, false);
+      dv.setUint32(padLen - 4, bitLo, false);
+      const w = new Uint32Array(64);
+      for (let i = 0; i < padLen; i += 64) {
+        for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+        for (let j = 16; j < 64; j++) {
+          const s0 = ((w[j-15]>>>7)|(w[j-15]<<25)) ^ ((w[j-15]>>>18)|(w[j-15]<<14)) ^ (w[j-15]>>>3);
+          const s1 = ((w[j-2]>>>17)|(w[j-2]<<15)) ^ ((w[j-2]>>>19)|(w[j-2]<<13)) ^ (w[j-2]>>>10);
+          w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+        }
+        let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+        for (let j = 0; j < 64; j++) {
+          const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+          const ch = (e & f) ^ ((~e) & g);
+          const t1 = (h + S1 + ch + SHA256_K[j] + w[j]) >>> 0;
+          const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h=g; g=f; f=e; e=(d + t1) >>> 0; d=c; c=b; b=a; a=(t1 + t2) >>> 0;
+        }
+        h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+        h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+      }
+      const out = new Uint8Array(32);
+      const odv = new DataView(out.buffer);
+      [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, idx) => odv.setUint32(idx * 4, v, false));
+      return out;
+    }
+
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return out;
+    }
+    function bytesToHex(b) {
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function concatBytes(...arrs) {
+      const total = arrs.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrs) { out.set(a, off); off += a.length; }
+      return out;
+    }
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function deriveVaultKeyHex(pin, saltHex, iterations) {
+      const salt = hexToBytes(saltHex);
+      const pinBytes = new TextEncoder().encode(pin);
+      let key = sha256(concatBytes(salt, pinBytes));
+      const iterBuf = new Uint8Array(4);
+      const dv = new DataView(iterBuf.buffer);
+      for (let i = 1; i < iterations; i++) {
+        dv.setUint32(0, i, false);
+        key = sha256(concatBytes(key, salt, iterBuf));
+      }
+      return bytesToHex(key);
+    }
+
+    function unsealVaultWithKeyHex(vault, masterKeyHex) {
+      try {
+        if (!masterKeyHex || masterKeyHex.length !== 64) return null;
+        const masterKey = hexToBytes(masterKeyHex);
+        const enc = new TextEncoder();
+        const encKey = sha256(concatBytes(masterKey, enc.encode('enc')));
+        const macKey = sha256(concatBytes(masterKey, enc.encode('mac')));
+        const iv = hexToBytes(vault.iv);
+        const cipher = b64ToBytes(vault.data);
+        const calcTag = bytesToHex(sha256(concatBytes(macKey, iv, cipher)));
+        if (calcTag !== vault.tag) return null;
+
+        const plain = new Uint8Array(cipher.length);
+        const ctr = new Uint8Array(4);
+        const dv = new DataView(ctr.buffer);
+        let off = 0, blk = 0;
+        while (off < cipher.length) {
+          dv.setUint32(0, blk++, false);
+          const stream = sha256(concatBytes(encKey, iv, ctr));
+          const chunk = Math.min(32, cipher.length - off);
+          for (let j = 0; j < chunk; j++) plain[off + j] = cipher[off + j] ^ stream[j];
+          off += chunk;
+        }
+        return JSON.parse(new TextDecoder().decode(plain));
+      } catch {
+        return null;
+      }
+    }
+
+    let MASTER_REVISION = '';
+    let WEEKS_PLAN = [];
+    let MASTER_DATA = null;
+
+    const STORAGE_KEY = 'napas_workspace_v4';
+    const TASK_STATUSES = ['Belum dimulai', 'Dikerjakan', 'Menunggu review', 'Terhambat', 'Selesai'];
+    const CONTENT_STATUSES = ['Backlog', 'Dikerjakan', 'Menunggu review', 'Disetujui', 'Tayang'];
+    const FORMAT_CODES = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'SAT'];
+    const PILLARS = ['Terbukti', 'Merawat', 'Berdaulat', 'Semua'];
+    const WAVES = ['G1', 'G2', 'G3'];
+    const WEEK_CODES = ['M01','M02','M03','M04','M05','M06','M07','M08','M09','M10','M11'];
+
+    let hasLocalEdits = false;
+    let state = null;
+    let ui = {
+      tab: 'Ringkasan',
+      taskScope: 'active',
+      contentScope: 'active',
+      decisionScope: 'active',
+      timelineMode: 'slots',
+      slotLayout: 'cards',
+      q: '',
+      wave: 'ALL',
+      format: 'ALL',
+      channel: 'ALL',
+      status: 'ALL',
+      priority: 'ALL'
+    };
+    let editingCtx = null;
+    let activeBriefId = null;
+
+    const $ = sel => document.querySelector(sel);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          hasLocalEdits = false;
+          return structuredClone(MASTER_DATA);
+        }
+        const parsed = normalizeState(JSON.parse(raw));
+        hasLocalEdits = Boolean(parsed.updatedAt);
+        return parsed;
+      } catch {
+        hasLocalEdits = false;
+        return structuredClone(MASTER_DATA);
+      }
+    }
+
+    function normalizeState(s) {
+      if (!s || typeof s !== 'object') throw new Error('Format JSON tidak valid');
+      const base = structuredClone(MASTER_DATA);
+      for (const key of ['tasks', 'contents', 'decisions']) {
+        if (Array.isArray(s[key])) {
+          base[key] = s[key].map(item => {
+            const seedMatch = MASTER_DATA[key].find(m => m.id === item.id) || {};
+            return { ...seedMatch, ...item, archived: Boolean(item.archived) };
+          });
+        }
+      }
+      if (s.checks && typeof s.checks === 'object') base.checks = { ...base.checks, ...s.checks };
+      if (Array.isArray(s.history)) base.history = s.history.slice(0, 50);
+      base.updatedAt = s.updatedAt || null;
+      return base;
+    }
+
+    function saveState(logText, skipRender = false) {
+      state.updatedAt = new Date().toISOString();
+      hasLocalEdits = true;
+      if (logText) {
+        state.history.unshift({ at: state.updatedAt, text: logText });
+        state.history = state.history.slice(0, 50);
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (logText) showToast(logText);
+      } catch {
+        showToast('Penyimpanan penuh — ekspor JSON');
+      }
+      if (!skipRender) render();
+      else updateSyncBadge();
+    }
+
+    function updateSyncBadge() {
+      const badge = $('#syncBadge');
+      const txt = $('#syncText');
+      if (!badge || !txt) return;
+      badge.classList.toggle('dirty', hasLocalEdits);
+      txt.textContent = hasLocalEdits ? 'Draf Lokal' : 'Master';
+      badge.title = hasLocalEdits
+        ? 'Ada perubahan di browser ini. Ekspor JSON jika ingin disinkronkan ke repositori GitHub.'
+        : 'Menampilkan data Master bawaan repositori.';
+    }
+
+    function showToast(msg) {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      const dt = new Date(d + 'T00:00:00+07:00');
+      if (isNaN(dt)) return esc(d);
+      return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(dt);
+    }
+
+    function safeHttpUrl(v) {
+      try {
+        const u = new URL(v);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    function statusTag(st) {
+      const good = ['Selesai', 'Tayang', 'Disetujui'];
+      const active = ['Dikerjakan'];
+      const warn = ['Menunggu review'];
+      const bad = ['Terhambat'];
+      const cls = good.includes(st) ? 'good' : active.includes(st) ? 'active' : warn.includes(st) ? 'warn' : bad.includes(st) ? 'danger' : '';
+      return `<span class="tag ${cls}">${esc(st)}</span>`;
+    }
+
+    function waveProgress(wCode) {
+      const t = state.tasks.filter(x => x.wave === wCode);
+      const c = state.contents.filter(x => x.wave === wCode);
+      const total = t.length + c.length;
+      const done = t.filter(x => x.status === 'Selesai' || x.archived).length +
+                   c.filter(x => x.status === 'Tayang' || x.status === 'Disetujui' || x.archived).length;
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    /* === RENDER ENGINE === */
+    function render() {
+      updateSyncBadge();
+
+      const activeTasks = state.tasks.filter(x => !x.archived);
+      const activeContents = state.contents.filter(x => !x.archived);
+      const openDecisions = state.decisions.filter(x => !x.archived && x.status !== 'Selesai');
+      const satCount = activeContents.filter(x => x.format === 'SAT' || (x.channel || '').toLowerCase().includes('denyutnapas') || (x.channel || '').toLowerCase().includes('kolab')).length;
+
+      const tabs = [
+        ['Ringkasan', null],
+        ['Tugas', activeTasks.filter(x => x.status !== 'Selesai').length],
+        ['Timeline', activeContents.length],
+        ['Satelit', satCount],
+        ['Keputusan', openDecisions.length]
+      ];
+
+      $('#nav').innerHTML = tabs.map(([name, cnt]) => {
+        const label = name === 'Satelit' ? '@denyutnapas' : name;
+        return `<button data-nav="${name}" class="${ui.tab === name ? 'active' : ''}">
+          <span>${label}</span>
+          ${cnt !== null ? `<span class="nav-badge">${cnt}</span>` : ''}
+        </button>`;
+      }).join('');
+
+      let html = '';
+      if (ui.tab === 'Ringkasan') html = renderOverview();
+      else if (ui.tab === 'Tugas') html = renderTasks();
+      else if (ui.tab === 'Timeline') html = renderTimeline();
+      else if (ui.tab === 'Satelit') html = renderSatellite();
+      else if (ui.tab === 'Keputusan') html = renderDecisions();
+
+      $('#view').innerHTML = html;
+
+      const stamp = state.updatedAt
+        ? 'Draf lokal: ' + new Date(state.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+        : `Master rev ${MASTER_REVISION}`;
+      $('#footer').innerHTML = `<span>NAPAS · Ruang Produksi</span><span>${esc(stamp)}</span>`;
+
+      updateScroll();
+    }
+
+    /* === 1. RINGKASAN === */
+    function renderOverview() {
+      const p0Open = state.tasks.filter(x => !x.archived && x.priority === 'P0' && x.status !== 'Selesai').length;
+      const tDone = state.tasks.filter(x => x.status === 'Selesai' || x.archived).length;
+      const cDone = state.contents.filter(x => x.status === 'Tayang' || x.status === 'Disetujui' || x.archived).length;
+      const k02Done = state.contents.filter(x => x.format === 'K-02' && (x.status === 'Tayang' || x.status === 'Disetujui')).length;
+      const dOpen = state.decisions.filter(x => !x.archived && x.status !== 'Selesai').length;
+
+      const g1 = waveProgress('G1'), g2 = waveProgress('G2'), g3 = waveProgress('G3');
+      const nextTasks = state.tasks
+        .filter(x => !x.archived && x.status !== 'Selesai')
+        .sort((a, b) => a.priority.localeCompare(b.priority) || (a.due || '9').localeCompare(b.due || '9'))
+        .slice(0, 5);
+      const pendingDec = state.decisions
+        .filter(x => !x.archived && x.status !== 'Selesai')
+        .slice(0, 5);
+
+      return `
+        <section class="stage">
+          <div class="orbital" aria-hidden="true"><div class="orbit-spin"></div></div>
+          <button class="float-tile t1" data-nav="Tugas" aria-label="Tugas">T<small>TUGAS</small></button>
+          <button class="float-tile t2" data-nav="Timeline" aria-label="Timeline">M<small>TIMELINE</small></button>
+          <button class="float-tile t3" data-nav="Satelit" aria-label="@denyutnapas">D<small>@DENYUTNAPAS</small></button>
+          <button class="float-tile t4" data-nav="Keputusan" aria-label="Keputusan">K<small>KEPUTUSAN</small></button>
+          <div class="stage-copy">
+            <div class="eyebrow">RUANG PRODUKSI · #JAGAPEMUDAMUHAMMADIYAH</div>
+            <h1>NAPAS<span>.</span></h1>
+            <div class="stage-sub">Strategi hidup. Produksi bergerak.</div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button class="btn light" data-nav="Timeline">Buka Timeline &amp; Brief</button>
+              <button class="btn" data-nav="Tugas">Lihat Tugas Aktif</button>
+            </div>
+            <div class="stage-meta">DESEMBER 2026 — FEBRUARI 2027 · 3 GELOMBANG · 11 MINGGU</div>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="stat"><strong>${p0Open}</strong><span>Prioritas P0 Aktif</span></div>
+          <div class="stat"><strong>${tDone}/${state.tasks.length}</strong><span>Tugas Tuntas</span></div>
+          <div class="stat"><strong>${cDone}/${state.contents.length}</strong><span>Slot Konten (${k02Done}/10 Video)</span></div>
+          <div class="stat"><strong>${dOpen}</strong><span>Keputusan Tertunda</span></div>
+        </div>
+
+        <div class="section-title"><h2>Progres 3 Gelombang</h2></div>
+        <div class="grid-3">
+          ${[
+            ['G1 · Desember 2026', 'Fondasi & Peluncuran', 'M01 – M04', g1, 'G1'],
+            ['G2 · Januari 2027', 'Eskalasi & Konsolidasi', 'M05 – M08', g2, 'G2'],
+            ['G3 · Februari 2027', 'Penguncian & Hari H', 'M09 – M11', g3, 'G3']
+          ].map(([kicker, title, mgg, st, wCode]) => `
+            <article class="card">
+              <div class="card-top">
+                <span class="card-code">${kicker}</span>
+                <span class="tag">${mgg}</span>
+              </div>
+              <h3>${title}</h3>
+              <div style="margin:12px 0 6px;">
+                <div class="prog-row"><span>${st.done} / ${st.total} unit</span><b>${st.pct}%</b></div>
+                <div class="prog-track"><div class="prog-fill" style="width:${st.pct}%"></div></div>
+              </div>
+              <div class="card-foot">
+                <span style="font-size:11.5px;color:var(--muted);">Gelombang ${wCode.slice(1)}</span>
+                <button class="btn sm" data-jump-wave="${wCode}">Lihat Slot →</button>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-top">
+              <span class="card-code">Antrean Tugas Terdekat</span>
+              <button class="btn sm" data-nav="Tugas">Semua Tugas</button>
+            </div>
+            <div class="compact-list">
+              ${nextTasks.map(x => `
+                <div class="compact-item">
+                  <div>
+                    <b>${esc(x.title)}</b>
+                    <small>${esc(x.id)} · ${esc(x.priority)} · ${esc(x.wave)} · ${fmtDate(x.due)}</small>
+                  </div>
+                  <div class="actions-cell">
+                    ${statusTag(x.status)}
+                    <button class="btn sm" data-edit="tasks" data-id="${esc(x.id)}">Edit</button>
+                  </div>
+                </div>
+              `).join('') || '<div class="empty">Semua tugas aktif sudah selesai.</div>'}
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-top">
+              <span class="card-code">Keputusan &amp; Data Tertunda</span>
+              <button class="btn sm" data-nav="Keputusan">Semua (${dOpen})</button>
+            </div>
+            <div class="compact-list">
+              ${pendingDec.map(x => `
+                <div class="compact-item">
+                  <div>
+                    <b>${esc(x.title)}</b>
+                    <small>${esc(x.owner)} · Target ${fmtDate(x.due)}</small>
+                  </div>
+                  <div class="actions-cell">
+                    ${statusTag(x.status)}
+                    <button class="btn sm" data-edit="decisions" data-id="${esc(x.id)}">Edit</button>
+                  </div>
+                </div>
+              `).join('') || '<div class="empty">Tidak ada keputusan tertunda.</div>'}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    /* === 2. TUGAS (AKTIF & ARSIP) === */
+    function renderTasks() {
+      const activeCount = state.tasks.filter(x => !x.archived).length;
+      const archCount = state.tasks.filter(x => x.archived).length;
+      const doneUnarchived = state.tasks.filter(x => !x.archived && x.status === 'Selesai').length;
+      const isArch = ui.taskScope === 'archived';
+
+      const rows = state.tasks.filter(x => {
+        if (Boolean(x.archived) !== isArch) return false;
+        if (ui.wave !== 'ALL' && x.wave !== ui.wave) return false;
+        if (ui.priority !== 'ALL' && x.priority !== ui.priority) return false;
+        if (ui.status !== 'ALL' && x.status !== ui.status) return false;
+        if (ui.q) {
+          const hay = `${x.id} ${x.title} ${x.owner} ${x.notes}`.toLowerCase();
+          if (!hay.includes(ui.q.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">EKSEKUSI OPERASIONAL</div>
+            <h1>Tugas Produksi</h1>
+          </div>
+          <div class="head-actions">
+            <div class="seg-group">
+              <button class="seg-btn ${!isArch ? 'active' : ''}" data-scope="tasks:active">Aktif (${activeCount})</button>
+              <button class="seg-btn ${isArch ? 'active' : ''}" data-scope="tasks:archived">Arsip (${archCount})</button>
+            </div>
+            ${!isArch && doneUnarchived > 0 ? `<button class="btn sm" data-bulk-archive="tasks">Arsipkan Selesai (${doneUnarchived})</button>` : ''}
+            <button class="btn sm primary" data-add="tasks">+ Tugas Baru</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="searchInput" placeholder="Cari ID, tugas, atau PIC…" value="${esc(ui.q)}">
+          <select data-ui="wave">
+            <option value="ALL">Semua Gelombang</option>
+            ${WAVES.map(w => `<option value="${w}" ${ui.wave === w ? 'selected' : ''}>${w}</option>`).join('')}
+          </select>
+          <select data-ui="priority">
+            <option value="ALL">Semua Prioritas</option>
+            ${['P0', 'P1', 'P2'].map(p => `<option value="${p}" ${ui.priority === p ? 'selected' : ''}>${p}</option>`).join('')}
+          </select>
+          <select data-ui="status">
+            <option value="ALL">Semua Status</option>
+            ${TASK_STATUSES.map(s => `<option value="${s}" ${ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pekerjaan</th>
+                <th>Gel.</th>
+                <th>PIC</th>
+                <th>Target</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(x => `
+                <tr>
+                  <td><span class="tag ${x.priority === 'P0' ? 'danger' : ''}">${esc(x.id)} · ${esc(x.priority)}</span></td>
+                  <td>
+                    <div class="row-title">${esc(x.title)}</div>
+                    ${x.notes ? `<div class="row-sub">${esc(x.notes)}</div>` : ''}
+                  </td>
+                  <td><span class="tag">${esc(x.wave)}</span></td>
+                  <td>${esc(x.owner || '—')}</td>
+                  <td style="font-size:12.5px;white-space:nowrap;">${fmtDate(x.due)}</td>
+                  <td>
+                    <select class="inline-select" data-status-type="tasks" data-id="${esc(x.id)}">
+                      ${TASK_STATUSES.map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td>
+                    <div class="actions-cell">
+                      <button class="btn sm" data-edit="tasks" data-id="${esc(x.id)}">Edit</button>
+                      ${!isArch
+                        ? `<button class="btn sm" data-archive="tasks" data-id="${esc(x.id)}">Arsipkan</button>`
+                        : `<button class="btn sm light" data-restore="tasks" data-id="${esc(x.id)}">Pulihkan</button>
+                           <button class="btn sm danger" data-remove="tasks" data-id="${esc(x.id)}">Hapus</button>`
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `).join('') || `<tr><td colspan="7"><div class="empty">${isArch ? 'Arsip tugas masih kosong.' : 'Tidak ada tugas aktif yang cocok.'}</div></td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* === 3. TIMELINE & BRIEF KONTEN === */
+    function renderTimeline() {
+      const activeCount = state.contents.filter(x => !x.archived).length;
+      const archCount = state.contents.filter(x => x.archived).length;
+      const tayangUnarchived = state.contents.filter(x => !x.archived && x.status === 'Tayang').length;
+      const isArch = ui.contentScope === 'archived';
+
+      let body = '';
+
+      if (ui.timelineMode === 'weeks') {
+        const wRows = WEEKS_PLAN.filter(x => {
+          if (ui.wave !== 'ALL' && x.wave !== ui.wave) return false;
+          if (ui.q && !JSON.stringify(x).toLowerCase().includes(ui.q.toLowerCase())) return false;
+          return true;
+        });
+        body = `
+          <div class="toolbar">
+            <input type="search" id="searchInput" placeholder="Cari minggu, tema, atau materi…" value="${esc(ui.q)}">
+            <select data-ui="wave">
+              <option value="ALL">Semua Gelombang (M01–M11)</option>
+              <option value="G1" ${ui.wave === 'G1' ? 'selected' : ''}>G1 · Desember (M01–M04)</option>
+              <option value="G2" ${ui.wave === 'G2' ? 'selected' : ''}>G2 · Januari (M05–M08)</option>
+              <option value="G3" ${ui.wave === 'G3' ? 'selected' : ''}>G3 · Februari (M09–M11)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Minggu</th>
+                  <th>Gel. &amp; Tema</th>
+                  <th>Akun Utama</th>
+                  <th>@denyutnapas</th>
+                  <th>WA Kit</th>
+                  <th>Milestone K-02</th>
+                  <th>Slot</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${wRows.map(w => {
+                  const slotCnt = state.contents.filter(c => !c.archived && c.week === w.w).length;
+                  return `
+                    <tr>
+                      <td>
+                        <div class="row-title">${w.w}</div>
+                        <div class="row-sub">${w.range}</div>
+                      </td>
+                      <td><span class="tag active">${w.wave}</span><div class="row-sub" style="margin-top:4px">${w.theme}</div></td>
+                      <td>${esc(w.utama)}</td>
+                      <td>${esc(w.satelit)}</td>
+                      <td>${esc(w.wa)}</td>
+                      <td><span class="tag good">${esc(w.k02)}</span></td>
+                      <td>
+                        <div class="actions-cell">
+                          <button class="btn sm" data-filter-week="${w.w}">Lihat (${slotCnt})</button>
+                          <button class="btn sm primary" data-add-week="${w.w}" data-wave="${w.wave}">+ Slot</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (ui.timelineMode === 'videos') {
+        const vids = state.contents.filter(x => x.format === 'K-02').sort((a, b) => (a.vNum || 99) - (b.vNum || 99));
+        body = `
+          <div class="cards-grid">
+            ${vids.map((v, idx) => `
+              <article class="card">
+                <div class="card-top">
+                  <span class="card-code">K-02 #${String(v.vNum || idx + 1).padStart(2, '0')} · ${esc(v.week)}</span>
+                  ${statusTag(v.status)}
+                </div>
+                <h3>${esc(v.title)}</h3>
+                <p class="card-meta">${fmtDate(v.date)} · ${esc(v.wave)} · Pilar ${esc(v.pillar)}</p>
+                <div style="margin-bottom:14px;">
+                  <label class="check-item ${v.rawOk ? 'done' : ''}">
+                    <input type="checkbox" data-vidcheck="rawOk" data-id="${esc(v.id)}" ${v.rawOk ? 'checked' : ''}>
+                    <span>Footage mentah siap</span>
+                  </label>
+                  <label class="check-item ${v.subOk ? 'done' : ''}">
+                    <input type="checkbox" data-vidcheck="subOk" data-id="${esc(v.id)}" ${v.subOk ? 'checked' : ''}>
+                    <span>Subtitle &amp; warna seragam</span>
+                  </label>
+                  <label class="check-item ${v.appOk ? 'done' : ''}">
+                    <input type="checkbox" data-vidcheck="appOk" data-id="${esc(v.id)}" ${v.appOk ? 'checked' : ''}>
+                    <span>Disetujui tayang</span>
+                  </label>
+                </div>
+                <div class="card-foot">
+                  <select class="inline-select" data-status-type="contents" data-id="${esc(v.id)}">
+                    ${CONTENT_STATUSES.map(s => `<option ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                  <div class="actions-cell">
+                    <button class="btn sm light" data-brief="${esc(v.id)}">Buka Brief</button>
+                    <button class="btn sm" data-edit="contents" data-id="${esc(v.id)}">Edit</button>
+                  </div>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        `;
+      } else if (ui.timelineMode === 'rhythm') {
+        const days = [
+          ['Senin', [['UTAMA · IG #1', 'K-01 Carousel / K-04 Peta', ''], ['@DENYUTNAPAS', 'Threads #1 Pemantik', 'sat']]],
+          ['Selasa', [['@DENYUTNAPAS', 'Kolom 1: Tanya Kader (IG/TikTok)', 'sat'], ['UTAMA', 'Stories Kegiatan', '']]],
+          ['Rabu', [['UTAMA · IG #2', 'K-03 Statement / Kolab', ''], ['@DENYUTNAPAS', 'Ngobrol Santai #1', 'sat']]],
+          ['Kamis', [['@DENYUTNAPAS', 'Kolom 2: Dari Ranting (IG/TikTok)', 'sat'], ['WA KIT', '1 Pesan / Grup Wilayah', 'wa']]],
+          ['Jumat', [['UTAMA · IG #3', 'K-02 Reels Safari / K-05', ''], ['OPSIONAL', 'Artikel Opini (2 Mingguan)', '']]],
+          ['Sabtu', [['@DENYUTNAPAS', 'Kolom 3: Ruang Gagasan 60 dtk', 'sat'], ['@DENYUTNAPAS', 'Threads #3 Diskusi', 'sat']]],
+          ['Minggu', [['@DENYUTNAPAS', 'Ngobrol Santai #2', 'sat'], ['INTERNAL', 'Evaluasi & Kunci Brief H-3', '']]]
+        ];
+        body = `
+          <div class="rhythm-grid">
+            ${days.map(([d, slots]) => `
+              <div class="rhythm-col">
+                <div class="rhythm-day">${d}</div>
+                ${slots.map(([k, v, cls]) => `<div class="rhythm-slot ${cls}"><small>${k}</small><b>${v}</b></div>`).join('')}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const cRows = state.contents.filter(x => {
+          if (Boolean(x.archived) !== isArch) return false;
+          if (ui.wave !== 'ALL' && x.wave !== ui.wave) return false;
+          if (ui.format !== 'ALL' && x.format !== ui.format) return false;
+          if (ui.channel !== 'ALL') {
+            const ch = (x.channel || '').toLowerCase();
+            if (ui.channel === 'Utama' && !ch.includes('utama') && !ch.includes('semua')) return false;
+            if (ui.channel === 'Satelit' && !ch.includes('denyutnapas') && !ch.includes('kolab') && x.format !== 'SAT') return false;
+            if (ui.channel === 'WA' && !ch.includes('wa')) return false;
+          }
+          if (ui.status !== 'ALL' && x.status !== ui.status) return false;
+          if (ui.q) {
+            const hay = `${x.id} ${x.title} ${x.hook} ${x.week} ${x.format} ${x.channel}`.toLowerCase();
+            if (!hay.includes(ui.q.toLowerCase())) return false;
+          }
+          return true;
+        }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+        const filtersHtml = `
+          <div class="toolbar">
+            <input type="search" id="searchInput" placeholder="Cari ID, minggu (M01..M11), judul, atau hook…" value="${esc(ui.q)}">
+            <select data-ui="wave">
+              <option value="ALL">Semua Gel.</option>
+              ${WAVES.map(w => `<option value="${w}" ${ui.wave === w ? 'selected' : ''}>${w}</option>`).join('')}
+            </select>
+            <select data-ui="channel">
+              <option value="ALL">Semua Kanal</option>
+              <option value="Utama" ${ui.channel === 'Utama' ? 'selected' : ''}>Akun Utama</option>
+              <option value="Satelit" ${ui.channel === 'Satelit' ? 'selected' : ''}>@denyutnapas / Kolab</option>
+              <option value="WA" ${ui.channel === 'WA' ? 'selected' : ''}>WA Kit</option>
+            </select>
+            <select data-ui="format">
+              <option value="ALL">Semua Format</option>
+              ${FORMAT_CODES.map(f => `<option value="${f}" ${ui.format === f ? 'selected' : ''}>${f}</option>`).join('')}
+            </select>
+            <select data-ui="status">
+              <option value="ALL">Semua Status</option>
+              ${CONTENT_STATUSES.map(s => `<option value="${s}" ${ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <div class="seg-group">
+              <button class="seg-btn ${ui.slotLayout === 'cards' ? 'active' : ''}" data-layout="cards">Kartu</button>
+              <button class="seg-btn ${ui.slotLayout === 'table' ? 'active' : ''}" data-layout="table">Tabel</button>
+            </div>
+          </div>
+        `;
+
+        if (ui.slotLayout === 'cards') {
+          body = filtersHtml + `
+            <div class="cards-grid">
+              ${cRows.map(x => `
+                <article class="card">
+                  <div class="card-top">
+                    <span class="card-code">${esc(x.id)} · ${esc(x.week || '—')} · ${fmtDate(x.date)}</span>
+                    <span class="tag">${esc(x.format)}</span>
+                  </div>
+                  <h3>${esc(x.title)}</h3>
+                  <p class="card-meta">${esc(x.channel)} · Pilar ${esc(x.pillar)}</p>
+                  ${x.hook ? `<p class="card-hook">${esc(x.hook)}</p>` : ''}
+                  <div class="card-foot">
+                    <select class="inline-select" data-status-type="contents" data-id="${esc(x.id)}">
+                      ${CONTENT_STATUSES.map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                    <div class="actions-cell">
+                      <button class="btn sm light" data-brief="${esc(x.id)}">Buka Brief</button>
+                      ${!isArch
+                        ? `<button class="btn sm" data-archive="contents" data-id="${esc(x.id)}" title="Arsipkan">Arsip</button>`
+                        : `<button class="btn sm" data-restore="contents" data-id="${esc(x.id)}">Pulihkan</button>`
+                      }
+                    </div>
+                  </div>
+                </article>
+              `).join('') || `<div class="empty" style="grid-column:1/-1">${isArch ? 'Arsip konten kosong.' : 'Tidak ada slot konten yang cocok.'}</div>`}
+            </div>
+          `;
+        } else {
+          body = filtersHtml + `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID / Minggu</th>
+                    <th>Tanggal</th>
+                    <th>Format</th>
+                    <th>Judul &amp; Spesifikasi</th>
+                    <th>Kanal</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${cRows.map(x => `
+                    <tr>
+                      <td style="font-weight:700;font-size:12.5px;">${esc(x.id)} · ${esc(x.week || '—')}</td>
+                      <td style="font-size:12.5px;white-space:nowrap;">${fmtDate(x.date)}</td>
+                      <td><span class="tag">${esc(x.format)}</span></td>
+                      <td>
+                        <div class="row-title">${esc(x.title)}</div>
+                        <div class="row-sub">${esc(x.spec || x.hook || '')}</div>
+                      </td>
+                      <td>${esc(x.channel)}</td>
+                      <td>
+                        <select class="inline-select" data-status-type="contents" data-id="${esc(x.id)}">
+                          ${CONTENT_STATUSES.map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td>
+                        <div class="actions-cell">
+                          <button class="btn sm light" data-brief="${esc(x.id)}">Buka Brief</button>
+                          <button class="btn sm" data-edit="contents" data-id="${esc(x.id)}">Edit</button>
+                          ${!isArch
+                            ? `<button class="btn sm" data-archive="contents" data-id="${esc(x.id)}">Arsip</button>`
+                            : `<button class="btn sm light" data-restore="contents" data-id="${esc(x.id)}">Pulihkan</button>
+                               <button class="btn sm danger" data-remove="contents" data-id="${esc(x.id)}">Hapus</button>`
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('') || `<tr><td colspan="7"><div class="empty">Tidak ada slot konten.</div></td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">KALENDER PRODUKSI &amp; BRIEF EKSEKUSI</div>
+            <h1>Timeline 11 Minggu</h1>
+          </div>
+          <div class="head-actions">
+            <div class="seg-group">
+              <button class="seg-btn ${ui.timelineMode === 'slots' ? 'active' : ''}" data-tmode="slots">Slot Konten (${activeCount})</button>
+              <button class="seg-btn ${ui.timelineMode === 'weeks' ? 'active' : ''}" data-tmode="weeks">Peta M01–M11</button>
+              <button class="seg-btn ${ui.timelineMode === 'videos' ? 'active' : ''}" data-tmode="videos">10 Video K-02</button>
+              <button class="seg-btn ${ui.timelineMode === 'rhythm' ? 'active' : ''}" data-tmode="rhythm">Pola Harian</button>
+            </div>
+            ${ui.timelineMode === 'slots' ? `
+              <div class="seg-group">
+                <button class="seg-btn ${!isArch ? 'active' : ''}" data-scope="contents:active">Aktif</button>
+                <button class="seg-btn ${isArch ? 'active' : ''}" data-scope="contents:archived">Arsip (${archCount})</button>
+              </div>
+              ${!isArch && tayangUnarchived > 0 ? `<button class="btn sm" data-bulk-archive="contents">Arsipkan Tayang (${tayangUnarchived})</button>` : ''}
+            ` : ''}
+            <button class="btn sm" id="btnExportTimelineCSV">Ekspor CSV</button>
+            <button class="btn sm primary" data-add="contents">+ Slot Konten</button>
+          </div>
+        </div>
+        ${body}
+      `;
+    }
+
+    /* === 4. @DENYUTNAPAS === */
+    function renderSatellite() {
+      const satItems = state.contents.filter(x => !x.archived && (x.format === 'SAT' || (x.channel || '').toLowerCase().includes('denyutnapas') || (x.channel || '').toLowerCase().includes('kolab')));
+      const cols = [
+        ['SELASA · 1X/MGG', 'Tanya Kader', 'Pertanyaan nyata kader daerah dijawab lugas (Carousel / Reels).'],
+        ['KAMIS · 1X/MGG', 'Dari Ranting', 'Dokumentasi kegiatan wilayah & daerah berizin pengurus.'],
+        ['SABTU · 1X/MGG', 'Ruang Gagasan', 'Isu penting organisasi dalam 60 detik disertai sumber.'],
+        ['RABU & MINGGU', 'Ngobrol Santai', 'Sapaan akrab, polling ringan, dan interaksi komentar.']
+      ];
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">KANAL KOMUNITAS KADER</div>
+            <h1>@denyutnapas</h1>
+          </div>
+          <div class="head-actions">
+            <button class="btn sm primary" data-add-sat="1">+ Konten @denyutnapas</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          ${cols.map(([sched, title, desc]) => `
+            <article class="card">
+              <div class="card-top"><span class="card-code">${sched}</span></div>
+              <h3>${title}</h3>
+              <p class="card-meta" style="margin-bottom:0;">${desc}</p>
+            </article>
+          `).join('')}
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-top">
+              <span class="card-code">Antrean Satelit &amp; Kolab (${satItems.length})</span>
+              <button class="btn sm" data-nav="Timeline">Buka Timeline</button>
+            </div>
+            <div class="compact-list">
+              ${satItems.map(x => `
+                <div class="compact-item">
+                  <div>
+                    <b>${esc(x.title)}</b>
+                    <small>${esc(x.id)} · ${esc(x.week || '—')} · ${fmtDate(x.date)} · ${esc(x.channel)}</small>
+                  </div>
+                  <div class="actions-cell">
+                    ${statusTag(x.status)}
+                    <button class="btn sm light" data-brief="${esc(x.id)}">Buka Brief</button>
+                  </div>
+                </div>
+              `).join('') || '<div class="empty">Belum ada antrean aktif.</div>'}
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-top"><span class="card-code">Checklist Tata Kelola Kanal</span></div>
+            <div>
+              ${[
+                ['sc1', 'Bio mencantumkan keterangan: Media pendukung kader, bukan akun resmi organisasi.'],
+                ['sc2', 'Akses admin dibatasi maksimal 2 pengelola dengan pencatatan unggahan.'],
+                ['sc3', '4 highlight kolom utama & konten perkenalan perdana aktif.'],
+                ['sc4', 'Bebas atribut resmi organisasi, tanpa serangan personal, tanpa bot.'],
+                ['sc5', 'Komentar publik dijawab maksimal 6 jam pada jam kerja.']
+              ].map(([k, txt]) => `
+                <label class="check-item ${state.checks[k] ? 'done' : ''}">
+                  <input type="checkbox" data-check="${k}" ${state.checks[k] ? 'checked' : ''}>
+                  <span>${txt}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="card-foot">
+              <span style="font-size:11.5px;color:var(--muted);">Jalur Distribusi: Kolab · Satelit · Ranting</span>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    /* === 5. KEPUTUSAN === */
+    function renderDecisions() {
+      const activeCount = state.decisions.filter(x => !x.archived).length;
+      const archCount = state.decisions.filter(x => x.archived).length;
+      const doneUnarchived = state.decisions.filter(x => !x.archived && x.status === 'Selesai').length;
+      const isArch = ui.decisionScope === 'archived';
+
+      const rows = state.decisions.filter(x => {
+        if (Boolean(x.archived) !== isArch) return false;
+        if (ui.status !== 'ALL' && x.status !== ui.status) return false;
+        if (ui.q && !`${x.id} ${x.title} ${x.owner} ${x.notes}`.toLowerCase().includes(ui.q.toLowerCase())) return false;
+        return true;
+      });
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">DATA PENDUKUNG &amp; KEPUTUSAN</div>
+            <h1>Keputusan</h1>
+          </div>
+          <div class="head-actions">
+            <div class="seg-group">
+              <button class="seg-btn ${!isArch ? 'active' : ''}" data-scope="decisions:active">Aktif (${activeCount})</button>
+              <button class="seg-btn ${isArch ? 'active' : ''}" data-scope="decisions:archived">Arsip (${archCount})</button>
+            </div>
+            ${!isArch && doneUnarchived > 0 ? `<button class="btn sm" data-bulk-archive="decisions">Arsipkan Selesai (${doneUnarchived})</button>` : ''}
+            <button class="btn sm primary" data-add="decisions">+ Keputusan</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="searchInput" placeholder="Cari keputusan atau PIC…" value="${esc(ui.q)}">
+          <select data-ui="status">
+            <option value="ALL">Semua Status</option>
+            ${TASK_STATUSES.map(s => `<option value="${s}" ${ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Kebutuhan Data / Keputusan</th>
+                <th>Penanggung Jawab</th>
+                <th>Target</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(x => `
+                <tr>
+                  <td style="font-weight:700;font-size:12.5px;">${esc(x.id)}</td>
+                  <td>
+                    <div class="row-title">${esc(x.title)}</div>
+                    ${x.notes ? `<div class="row-sub">${esc(x.notes)}</div>` : ''}
+                  </td>
+                  <td>${esc(x.owner || '—')}</td>
+                  <td style="font-size:12.5px;white-space:nowrap;">${fmtDate(x.due)}</td>
+                  <td>
+                    <select class="inline-select" data-status-type="decisions" data-id="${esc(x.id)}">
+                      ${TASK_STATUSES.map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td>
+                    <div class="actions-cell">
+                      <button class="btn sm" data-edit="decisions" data-id="${esc(x.id)}">Edit</button>
+                      ${!isArch
+                        ? `<button class="btn sm" data-archive="decisions" data-id="${esc(x.id)}">Arsipkan</button>`
+                        : `<button class="btn sm light" data-restore="decisions" data-id="${esc(x.id)}">Pulihkan</button>
+                           <button class="btn sm danger" data-remove="decisions" data-id="${esc(x.id)}">Hapus</button>`
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `).join('') || `<tr><td colspan="6"><div class="empty">${isArch ? 'Arsip keputusan kosong.' : 'Tidak ada keputusan aktif.'}</div></td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* === PRODUCTION BRIEF SHEET RENDERER === */
+    function openBriefSheet(id) {
+      const c = state.contents.find(x => x.id === id);
+      if (!c) return;
+      activeBriefId = id;
+
+      $('#briefKicker').textContent = `BRIEF PRODUKSI · ${c.id} · ${c.week || '—'} (${c.wave || '—'})`;
+      $('#briefTitle').textContent = c.title;
+
+      const hasLink = safeHttpUrl(c.assetUrl);
+
+      $('#briefBody').innerHTML = `
+        <div class="brief-specs">
+          <div class="brief-spec">
+            <small>Target Tayang</small>
+            <b>${fmtDate(c.date)}</b>
+          </div>
+          <div class="brief-spec">
+            <small>Format &amp; Ukuran</small>
+            <b>${esc(c.format)} · ${esc(c.spec || 'Standar Kanal')}</b>
+          </div>
+          <div class="brief-spec">
+            <small>Kanal &amp; Pilar</small>
+            <b>${esc(c.channel || '—')} · ${esc(c.pillar || '—')}</b>
+          </div>
+          <div class="brief-spec">
+            <small>Status Saat Ini</small>
+            <div>${statusTag(c.status)}</div>
+          </div>
+        </div>
+
+        <div class="brief-block">
+          <div class="brief-block-head"><span class="brief-label">01 · Objektif &amp; Pesan Kunci</span></div>
+          <p class="brief-pre">${esc(c.goal || 'Belum diisi — klik Edit Brief untuk melengkapi tujuan konten.')}</p>
+        </div>
+
+        <div class="brief-block">
+          <div class="brief-block-head"><span class="brief-label">02 · Struktur Visual (Slide-by-Slide / Storyboard)</span></div>
+          <p class="brief-pre">${esc(c.structure || 'Belum dirinci — klik Edit Brief untuk menambahkan panduan slide atau storyboard.')}</p>
+        </div>
+
+        <div class="brief-block">
+          <div class="brief-block-head"><span class="brief-label">03 · Paket Copywriting (Hook, Caption &amp; CTA)</span></div>
+          <div style="margin-bottom:10px;">
+            <small style="color:var(--muted);font-weight:700;text-transform:uppercase;font-size:10.5px;">Hook Utama di Visual:</small>
+            <div style="font-weight:700;font-size:14.5px;margin-top:2px;">${esc(c.hook || '—')}</div>
+          </div>
+          <div>
+            <small style="color:var(--muted);font-weight:700;text-transform:uppercase;font-size:10.5px;">Draft Caption Siap Pakai:</small>
+            <div class="brief-copybox">${esc(c.caption || 'Draft caption belum diisi.')}</div>
+          </div>
+          <div style="margin-top:10px;">
+            <small style="color:var(--muted);font-weight:700;text-transform:uppercase;font-size:10.5px;">Call to Action (CTA):</small>
+            <div style="font-weight:600;font-size:13.5px;margin-top:2px;color:var(--lime-bright);">${esc(c.cta || '—')}</div>
+          </div>
+        </div>
+
+        <div class="brief-block" style="margin-bottom:0;">
+          <div class="brief-block-head">
+            <span class="brief-label">04 · Bahan Aset &amp; Catatan Kepatuhan</span>
+            ${hasLink ? `<a class="btn sm light" href="${esc(c.assetUrl)}" target="_blank" rel="noopener">Buka Folder Aset ↗</a>` : `<span class="tag">Link Drive Belum Diisi</span>`}
+          </div>
+          <p class="brief-pre" style="margin-bottom:8px;"><b>Kebutuhan Aset:</b> ${esc(c.assetNeed || '—')}</p>
+          <p class="brief-pre" style="color:var(--muted);"><b>Catatan QC / Batas Etika:</b> ${esc(c.notes || 'Pastikan fakta terverifikasi & disetujui sebelum tayang.')}</p>
+        </div>
+      `;
+
+      $('#briefDialog').showModal();
+    }
+
+    function formatBriefPlainText(c) {
+      return [
+        `=== BRIEF PRODUKSI ${c.id}: ${c.title} ===`,
+        `Jadwal   : ${c.week || '-'} | ${fmtDate(c.date)} (${c.wave || '-'})`,
+        `Format   : ${c.format} — ${c.spec || '-'}`,
+        `Kanal    : ${c.channel || '-'} | Pilar: ${c.pillar || '-'}`,
+        `Status   : ${c.status}`,
+        ``,
+        `[1. OBJEKTIF]`,
+        c.goal || '-',
+        ``,
+        `[2. STRUKTUR VISUAL / STORYBOARD]`,
+        c.structure || '-',
+        ``,
+        `[3. HOOK VISUAL]`,
+        c.hook || '-',
+        ``,
+        `[4. DRAFT CAPTION]`,
+        c.caption || '-',
+        ``,
+        `[5. CTA]`,
+        c.cta || '-',
+        ``,
+        `[6. KEBUTUHAN ASET & LINK]`,
+        `${c.assetNeed || '-'}${c.assetUrl ? '\nLink: ' + c.assetUrl : ''}`,
+        ``,
+        `[7. CATATAN QC]`,
+        c.notes || '-'
+      ].join('\n');
+    }
+
+    /* === FORM MODAL SCHEMAS === */
+    const FORM_SCHEMAS = {
+      tasks: [
+        ['title', 'Judul Pekerjaan', 'text', true, true],
+        ['priority', 'Prioritas', ['P0', 'P1', 'P2']],
+        ['wave', 'Gelombang', WAVES],
+        ['owner', 'PIC / Peran', 'text'],
+        ['due', 'Target Tanggal', 'date'],
+        ['status', 'Status', TASK_STATUSES],
+        ['notes', 'Catatan', 'textarea', false, true]
+      ],
+      contents: [
+        ['title', 'Judul Konten', 'text', true, true],
+        ['week', 'Minggu (M01–M11)', WEEK_CODES],
+        ['date', 'Tanggal Tayang', 'date'],
+        ['wave', 'Gelombang', WAVES],
+        ['format', 'Kode Format', FORMAT_CODES],
+        ['channel', 'Kanal Distribusi', 'text'],
+        ['pillar', 'Pilar', PILLARS],
+        ['spec', 'Ukuran / Durasi Teknis (mis. 1080×1350 px · 5 Slide)', 'text'],
+        ['status', 'Status', CONTENT_STATUSES],
+        ['goal', 'Objektif & Pesan Kunci', 'textarea', false, true],
+        ['structure', 'Struktur Visual (Slide-by-Slide / Storyboard Detik)', 'textarea', false, true],
+        ['hook', 'Hook Utama di Visual', 'text', false, true],
+        ['caption', 'Draft Caption Siap Pakai', 'textarea', false, true],
+        ['cta', 'Call to Action (CTA)', 'text', false, true],
+        ['assetNeed', 'Deskripsi Kebutuhan Bahan Aset', 'text', false, true],
+        ['assetUrl', 'Tautan Folder / File Google Drive (https://...)', 'url', false, true],
+        ['notes', 'Catatan Kepatuhan / QC', 'textarea', false, true]
+      ],
+      decisions: [
+        ['title', 'Kebutuhan Data / Keputusan', 'text', true, true],
+        ['owner', 'Penanggung Jawab', 'text'],
+        ['due', 'Target Tanggal', 'date'],
+        ['status', 'Status', TASK_STATUSES],
+        ['notes', 'Catatan', 'textarea', false, true]
+      ]
+    };
+
+    function openModal(type, id = null, defaults = {}) {
+      editingCtx = { type, id };
+      const existing = id ? state[type].find(x => x.id === id) : defaults;
+      const labels = { tasks: 'Tugas', contents: 'Slot & Brief Konten', decisions: 'Keputusan' };
+      $('#dialogTitle').textContent = (id ? `Edit ${id} · ` : 'Tambah ') + labels[type];
+      $('#btnDeleteItem').classList.toggle('hidden', !id);
+
+      const schema = FORM_SCHEMAS[type];
+      $('#dialogFields').innerHTML = `<div class="form-grid">` + schema.map(([key, label, kind, req, fullWidth]) => {
+        const val = existing && existing[key] !== undefined ? existing[key] : '';
+        const spanStyle = fullWidth ? 'grid-column: 1 / -1;' : '';
+        if (Array.isArray(kind)) {
+          return `<div style="${spanStyle}"><label for="f_${key}">${label}</label>
+            <select id="f_${key}" name="${key}">
+              ${kind.map(opt => `<option value="${esc(opt)}" ${val === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+            </select></div>`;
+        }
+        if (kind === 'textarea') {
+          return `<div style="${spanStyle}"><label for="f_${key}">${label}</label><textarea id="f_${key}" name="${key}">${esc(val)}</textarea></div>`;
+        }
+        return `<div style="${spanStyle}"><label for="f_${key}">${label}</label><input id="f_${key}" name="${key}" type="${kind}" value="${esc(val)}" ${req ? 'required' : ''}></div>`;
+      }).join('') + `</div>`;
+
+      $('#editDialog').showModal();
+    }
+
+    function nextId(type) {
+      const prefix = { tasks: 'T', contents: 'C', decisions: 'D' }[type];
+      let n = 1;
+      while (state[type].some(x => x.id === prefix + String(n).padStart(2, '0'))) n++;
+      return prefix + String(n).padStart(2, '0');
+    }
+
+    function downloadCSV(filename, rows) {
+      const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV diunduh');
+    }
+
+    /* === EVENT DELEGATION === */
+    document.addEventListener('click', e => {
+      if (!state) return;
+      const navBtn = e.target.closest('[data-nav]');
+      if (navBtn) {
+        e.preventDefault();
+        ui.tab = navBtn.dataset.nav;
+        ui.q = ''; ui.wave = 'ALL'; ui.format = 'ALL'; ui.channel = 'ALL'; ui.status = 'ALL'; ui.priority = 'ALL';
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+
+      const jumpWave = e.target.closest('[data-jump-wave]');
+      if (jumpWave) {
+        ui.tab = 'Timeline';
+        ui.timelineMode = 'slots';
+        ui.wave = jumpWave.dataset.jumpWave;
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+
+      const filterWeek = e.target.closest('[data-filter-week]');
+      if (filterWeek) {
+        ui.timelineMode = 'slots';
+        ui.q = filterWeek.dataset.filterWeek;
+        render();
+        return;
+      }
+
+      const briefBtn = e.target.closest('[data-brief]');
+      if (briefBtn) { openBriefSheet(briefBtn.dataset.brief); return; }
+
+      const scopeBtn = e.target.closest('[data-scope]');
+      if (scopeBtn) {
+        const [col, sc] = scopeBtn.dataset.scope.split(':');
+        if (col === 'tasks') ui.taskScope = sc;
+        if (col === 'contents') ui.contentScope = sc;
+        if (col === 'decisions') ui.decisionScope = sc;
+        render();
+        return;
+      }
+
+      const tmode = e.target.closest('[data-tmode]');
+      if (tmode) { ui.timelineMode = tmode.dataset.tmode; render(); return; }
+
+      const layout = e.target.closest('[data-layout]');
+      if (layout) { ui.slotLayout = layout.dataset.layout; render(); return; }
+
+      const addBtn = e.target.closest('[data-add]');
+      if (addBtn) { openModal(addBtn.dataset.add); return; }
+
+      const addWeek = e.target.closest('[data-add-week]');
+      if (addWeek) {
+        openModal('contents', null, { week: addWeek.dataset.addWeek, wave: addWeek.dataset.wave, status: 'Backlog', format: 'K-01', channel: 'Utama', pillar: 'Terbukti' });
+        return;
+      }
+
+      const addSat = e.target.closest('[data-add-sat]');
+      if (addSat) {
+        openModal('contents', null, { week: 'M01', wave: 'G1', format: 'SAT', channel: '@denyutnapas', pillar: 'Merawat', status: 'Backlog' });
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) { openModal(editBtn.dataset.edit, editBtn.dataset.id); return; }
+
+      const archBtn = e.target.closest('[data-archive]');
+      if (archBtn) {
+        const item = state[archBtn.dataset.archive].find(x => x.id === archBtn.dataset.id);
+        if (item) { item.archived = true; saveState(`${item.id} diarsipkan`); }
+        return;
+      }
+
+      const restBtn = e.target.closest('[data-restore]');
+      if (restBtn) {
+        const item = state[restBtn.dataset.restore].find(x => x.id === restBtn.dataset.id);
+        if (item) { item.archived = false; saveState(`${item.id} dipulihkan dari arsip`); }
+        return;
+      }
+
+      const remBtn = e.target.closest('[data-remove]');
+      if (remBtn) {
+        const { remove: col, id } = remBtn.dataset;
+        if (confirm(`Hapus permanen item ${id}?`)) {
+          state[col] = state[col].filter(x => x.id !== id);
+          saveState(`${id} dihapus permanen`);
+        }
+        return;
+      }
+
+      const bulkBtn = e.target.closest('[data-bulk-archive]');
+      if (bulkBtn) {
+        const col = bulkBtn.dataset.bulkArchive;
+        const doneState = col === 'contents' ? 'Tayang' : 'Selesai';
+        let count = 0;
+        state[col].forEach(x => {
+          if (!x.archived && x.status === doneState) { x.archived = true; count++; }
+        });
+        if (count) saveState(`${count} item dipindahkan ke arsip`);
+        return;
+      }
+
+      if (e.target.id === 'btnExportTimelineCSV') {
+        const rows = [['ID', 'Minggu', 'Tanggal', 'Gelombang', 'Format', 'Ukuran_Durasi', 'Kanal', 'Pilar', 'Judul', 'Objektif', 'Struktur_Visual', 'Hook', 'Caption', 'CTA', 'Link_Aset', 'Status', 'Arsip']];
+        state.contents.forEach(c => rows.push([c.id, c.week, c.date, c.wave, c.format, c.spec, c.channel, c.pillar, c.title, c.goal, c.structure, c.hook, c.caption, c.cta, c.assetUrl, c.status, c.archived ? 'Ya' : 'Tidak']));
+        downloadCSV('NAPAS-Timeline-dan-Brief.csv', rows);
+      }
+    });
+
+    document.addEventListener('change', e => {
+      if (!state) return;
+      const t = e.target;
+      if (t.dataset.ui) { ui[t.dataset.ui] = t.value; render(); return; }
+      if (t.dataset.statusType) {
+        const item = state[t.dataset.statusType].find(x => x.id === t.dataset.id);
+        if (item) { item.status = t.value; saveState(`${item.id} → ${item.status}`); }
+        return;
+      }
+      if (t.dataset.vidcheck) {
+        const item = state.contents.find(x => x.id === t.dataset.id);
+        if (item) { item[t.dataset.vidcheck] = t.checked; saveState(`Checklist ${item.id} diperbarui`); }
+        return;
+      }
+      if (t.dataset.check) {
+        state.checks[t.dataset.check] = t.checked;
+        saveState('Checklist kanal diperbarui');
+      }
+    });
+
+    document.addEventListener('input', e => {
+      if (!state) return;
+      if (e.target.id === 'searchInput') {
+        const pos = e.target.selectionStart;
+        ui.q = e.target.value;
+        render();
+        const el = $('#searchInput');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      }
+    });
+
+    /* === BRIEF MODAL ACTIONS === */
+    $('#btnCloseBrief').onclick = $('#btnDoneBrief').onclick = () => $('#briefDialog').close();
+
+    $('#btnCopyCaption').onclick = () => {
+      const c = state.contents.find(x => x.id === activeBriefId);
+      if (!c || !c.caption) { showToast('Caption belum tersedia'); return; }
+      navigator.clipboard.writeText(c.caption).then(() => showToast('Caption disalin'));
+    };
+
+    $('#btnCopyFullBrief').onclick = () => {
+      const c = state.contents.find(x => x.id === activeBriefId);
+      if (!c) return;
+      navigator.clipboard.writeText(formatBriefPlainText(c)).then(() => showToast('Seluruh brief disalin'));
+    };
+
+    $('#btnEditFromBrief').onclick = () => {
+      const id = activeBriefId;
+      $('#briefDialog').close();
+      if (id) openModal('contents', id);
+    };
+
+    /* === EDIT MODAL ACTIONS === */
+    $('#btnCloseDialog').onclick = $('#btnCancelDialog').onclick = () => $('#editDialog').close();
+
+    $('#btnDeleteItem').onclick = () => {
+      if (!editingCtx || !editingCtx.id) return;
+      const { type, id } = editingCtx;
+      if (!confirm(`Hapus permanen ${id}?`)) return;
+      state[type] = state[type].filter(x => x.id !== id);
+      $('#editDialog').close();
+      saveState(`${id} dihapus permanen`);
+    };
+
+    $('#editForm').onsubmit = e => {
+      e.preventDefault();
+      if (!editingCtx) return;
+      const { type, id } = editingCtx;
+      const data = Object.fromEntries(new FormData(e.target));
+      data.title = (data.title || '').trim();
+      if (!data.title) { showToast('Judul wajib diisi'); return; }
+      if (data.assetUrl && !safeHttpUrl(data.assetUrl)) {
+        showToast('Gunakan tautan http:// atau https:// yang valid');
+        return;
+      }
+
+      if (id) {
+        const target = state[type].find(x => x.id === id);
+        if (target) Object.assign(target, data);
+        $('#editDialog').close();
+        saveState(`${id} diperbarui`);
+      } else {
+        const newId = nextId(type);
+        state[type].unshift({ id: newId, archived: false, ...data });
+        $('#editDialog').close();
+        saveState(`${newId} ditambahkan`);
+      }
+    };
+
+    /* === JSON EXPORT / IMPORT / RESET MASTER === */
+    $('#btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `napas-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File JSON diekspor');
+    };
+
+    $('#btnImport').onclick = () => $('#jsonFile').click();
+    $('#jsonFile').onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        if (f.size > 8000000) throw new Error('Ukuran file terlalu besar');
+        const next = normalizeState(JSON.parse(await f.text()));
+        if (!confirm('Terapkan data dari file JSON ini ke browser Anda?')) return;
+        state = next;
+        saveState('Data JSON berhasil dimuat');
+      } catch (err) {
+        showToast('Impor gagal: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    };
+
+    $('#btnReset').onclick = () => {
+      if (!confirm('Sinkronkan ulang ke data Master bawaan repositori? Perubahan lokal yang belum diekspor akan dihapus.')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      hasLocalEdits = false;
+      state = structuredClone(MASTER_DATA);
+      render();
+      showToast('Disinkronkan ke Master Awal');
+    };
+
+    function updateScroll() {
+      const h = document.documentElement;
+      const pct = h.scrollHeight > window.innerHeight
+        ? Math.min(100, Math.max(0, Math.round((window.scrollY / (h.scrollHeight - window.innerHeight)) * 100)))
+        : 0;
+      $('#scrollBar').style.height = pct + '%';
+      $('#scrollPct').textContent = pct + '%';
+    }
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    window.addEventListener('resize', updateScroll);
+
+    /* === PORTAL AUTHENTICATION FLOW === */
+    const AUTH_SESSION_KEY = 'napas_auth_key_v1';
+
+    function unlockWorkspaceWithKey(masterKeyHex, persistDevice = false) {
+      const unlocked = unsealVaultWithKeyHex(SEALED_VAULT, masterKeyHex);
+      if (!unlocked) return false;
+      MASTER_REVISION = unlocked.MASTER_REVISION;
+      WEEKS_PLAN = unlocked.WEEKS_PLAN;
+      MASTER_DATA = unlocked.MASTER_DATA;
+      state = loadState();
+
+      sessionStorage.setItem(AUTH_SESSION_KEY, masterKeyHex);
+      if (persistDevice) localStorage.setItem(AUTH_SESSION_KEY, masterKeyHex);
+
+      $('#authGate').classList.add('hidden');
+      $('#appShell').classList.remove('hidden');
+      $('#authError').classList.add('hidden');
+      $('#pinInput').value = '';
+      render();
+      return true;
+    }
+
+    $('#btnTogglePin').onclick = () => {
+      const inp = $('#pinInput');
+      const isPw = inp.type === 'password';
+      inp.type = isPw ? 'text' : 'password';
+      $('#btnTogglePin').textContent = isPw ? 'Sembunyi' : 'Lihat';
+      inp.focus();
+    };
+
+    $('#authForm').onsubmit = e => {
+      e.preventDefault();
+      const pin = $('#pinInput').value;
+      const remember = $('#rememberPin').checked;
+      const keyHex = deriveVaultKeyHex(pin, SEALED_VAULT.salt, SEALED_VAULT.iter);
+      if (!unlockWorkspaceWithKey(keyHex, remember)) {
+        $('#authError').classList.remove('hidden');
+        const card = $('#authCard');
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        $('#pinInput').select();
+      }
+    };
+
+    $('#btnLock').onclick = () => {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      MASTER_DATA = null;
+      WEEKS_PLAN = [];
+      state = null;
+      $('#view').innerHTML = '';
+      $('#appShell').classList.add('hidden');
+      $('#authGate').classList.remove('hidden');
+      $('#pinInput').focus();
+    };
+
+    (function bootAuth() {
+      const savedKey = sessionStorage.getItem(AUTH_SESSION_KEY) || localStorage.getItem(AUTH_SESSION_KEY);
+      if (savedKey && unlockWorkspaceWithKey(savedKey, Boolean(localStorage.getItem(AUTH_SESSION_KEY)))) {
+        return;
+      }
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      localStorage.removeItem(AUTH_SESSION_KEY);
+    })();
+  </script>
+</body>
+</html>
